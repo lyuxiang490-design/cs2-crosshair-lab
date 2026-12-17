@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>CS2 Crosshair Lab — Generator, Presets & Console Commands</title>
+<meta name="description" content="Design your CS2 crosshair on live map-style backgrounds, then copy ready-to-paste console commands or download a .cfg file." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#edf0f3; --panel:#ffffff; --panel2:#f4f7f9; --ink:#10161d; --muted:#5b6a77;
+    --line:#d8e0e7; --accent:#00994d; --accent-ink:#ffffff; --accent-soft:#e2f6ea;
+    --warn:#b45309; --warn-soft:#fdf0dd; --code-bg:#0d141b; --code-ink:#b8f5cd;
+    --shadow:0 10px 30px rgba(16,32,48,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a0f14; --panel:#121a23; --panel2:#0e151e; --ink:#e9eff5; --muted:#93a5b5;
+      --line:#22303f; --accent:#22e07a; --accent-ink:#04150b; --accent-soft:#0e2a1a;
+      --warn:#f5b45a; --warn-soft:#2c2110; --code-bg:#070c11; --code-ink:#a9f2c2;
+      --shadow:0 14px 36px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Archivo",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:1220px;margin:0 auto;padding:0 18px 56px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:30px 0 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+  .hero h1{margin:0;font-size:clamp(30px,5.2vw,52px);line-height:1.02;font-weight:900;letter-spacing:-.02em;max-width:640px}
+  .hero h1 .hl{color:var(--accent)}
+  .hero p{margin:10px 0 0;color:var(--muted);font-size:16px;line-height:1.55;max-width:560px}
+  .hero-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .lang-btn{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px}
+  .lang-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  /* ---------- layout ---------- */
+  .lab{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr);gap:18px;align-items:start}
+  @media (max-width:920px){.lab{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+  .stage-card{position:sticky;top:14px;padding:14px}
+  @media (max-width:920px){.stage-card{position:static}}
+  .stage{position:relative;border-radius:12px;overflow:hidden;background:#222;aspect-ratio:16/10;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .stage-hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+  .hud-chip{background:rgba(5,10,14,.62);color:#eafff1;font-family:"IBM Plex Mono",monospace;font-size:11.5px;padding:4px 9px;border-radius:999px;backdrop-filter:blur(4px)}
+  .mag{position:absolute;right:10px;bottom:10px;width:118px;height:118px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:#10161d;overflow:hidden;pointer-events:none}
+  @media (max-width:560px){.mag{width:84px;height:84px}}
+  .mag canvas{width:100%;height:100%}
+  .mag-label{position:absolute;left:8px;top:6px;color:#cfe8d8;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em}
+  .stage-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+  .scene-btn{min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font-weight:600;font-size:13.5px}
+  .scene-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .stage-bar .spacer{flex:1}
+  .mini-btn{min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
+  .mini-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+  .hint{margin:10px 2px 0;color:var(--muted);font-size:13px;line-height:1.5}
+  .vis-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .vis{flex:1;min-width:150px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel2)}
+  .vis b{display:block;font-size:13px}
+  .vis span{font-size:12.5px;color:var(--muted)}
+  .vis .ok{color:var(--accent);font-weight:700}
+  .vis .weak{color:var(--warn);font-weight:700}
+
+  /* ---------- controls ---------- */
+  .controls{display:flex;flex-direction:column;gap:18px}
+  .panel{padding:18px}
+  .panel h2{margin:0 0 4px;font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .panel .sub{margin:0 0 14px;color:var(--muted);font-size:13.5px;line-height:1.5}
+  .presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px}
+  .preset{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 8px 8px;text-align:center;min-height:86px}
+  .preset:hover{border-color:var(--accent)}
+  .preset[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+  .preset canvas{width:56px;height:44px;display:block;margin:0 auto 5px;background:#141c24;border-radius:8px}
+  .preset span{font-size:12px;font-weight:700;line-height:1.25;display:block}
+  .row-actions{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+  .btn{min-height:42px;padding:0 18px;border-radius:11px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:hover{filter:brightness(1.07);color:var(--accent-ink)}
+
+  .ctl{margin:14px 0}
+  .ctl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+  .ctl-head label{font-weight:700;font-size:14px}
+  .ctl-head .val{display:flex;align-items:center;gap:5px;font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted)}
+  .ctl-head input[type=number]{width:62px;min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);text-align:center;font-family:"IBM Plex Mono",monospace;font-size:13.5px;padding:2px 4px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--accent);border:3px solid var(--panel);box-shadow:0 1px 6px rgba(0,0,0,.3);margin-top:-9px;cursor:pointer}
+  input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--accent);border:3px solid var(--panel);cursor:pointer}
+  .ctl .note{font-size:12px;color:var(--muted);margin-top:1px}
+  select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);padding:0 12px;font-weight:600;font-size:14.5px}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{flex:1;min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-weight:700;font-size:13.5px;white-space:nowrap}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .toggle-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
+  @media (max-width:430px){.toggle-grid{grid-template-columns:1fr}}
+  .toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 12px;min-height:52px;text-align:left;width:100%}
+  .toggle b{font-size:13.5px;display:block}
+  .toggle small{color:var(--muted);font-size:11.5px;display:block;margin-top:1px;line-height:1.35}
+  .switch{flex:none;width:46px;height:27px;border-radius:999px;background:var(--line);position:relative;transition:background .15s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:left .15s}
+  .toggle[aria-pressed="true"] .switch{background:var(--accent)}
+  .toggle[aria-pressed="true"] .switch::after{left:22px}
+
+  .swatches{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .swatch{width:42px;height:42px;border-radius:12px;border:2px solid var(--line);padding:0;position:relative}
+  .swatch[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
+  .custom-color{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .custom-color input[type=color]{width:52px;height:42px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);padding:4px;cursor:pointer}
+  .rgb{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted)}
+  .rgb b{color:var(--ink)}
+
+  /* ---------- output ---------- */
+  .code{background:var(--code-bg);color:var(--code-ink);border-radius:13px;padding:15px 16px;font-family:"IBM Plex Mono",monospace;font-size:13px;line-height:1.75;white-space:pre;overflow-x:auto;margin:0}
+  .code .cm{color:#6f8a7a}
+  textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:11px 12px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.6;resize:vertical}
+  .lab-code{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .lab-code code{flex:1;min-width:180px;background:var(--panel2);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-family:"IBM Plex Mono",monospace;font-size:12px;word-break:break-all;display:flex;align-items:center}
+  .msg{font-size:13px;margin-top:10px;min-height:18px}
+  .msg.ok{color:var(--accent);font-weight:700}
+  .msg.err{color:#d64545;font-weight:700}
+
+  /* ---------- below fold ---------- */
+  .below{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px;align-items:start}
+  @media (max-width:920px){.below{grid-template-columns:1fr}}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+  @media (max-width:720px){.steps{grid-template-columns:1fr}}
+  .step{padding:18px}
+  .step .n{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px;margin-bottom:10px}
+  .step h3{margin:0 0 6px;font-size:15.5px}
+  .step p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .step code{font-family:"IBM Plex Mono",monospace;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12.5px}
+  .edpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .edpi-grid label{font-size:13px;font-weight:700;display:block;margin-bottom:6px}
+  .edpi-grid input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);padding:0 12px;font-family:"IBM Plex Mono",monospace;font-size:15px}
+  .edpi-out{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .stat{flex:1;min-width:120px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .stat b{font-size:23px;font-weight:900;display:block;letter-spacing:-.02em}
+  .stat span{font-size:12px;color:var(--muted)}
+  details{border-top:1px solid var(--line);padding:4px 0}
+  details:first-of-type{border-top:none}
+  summary{min-height:44px;display:flex;align-items:center;font-weight:700;font-size:14.5px;cursor:pointer;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";margin-left:auto;color:var(--accent);font-size:20px;font-weight:800}
+  details[open] summary::after{content:"–"}
+  details p{margin:0 0 14px;color:var(--muted);font-size:13.5px;line-height:1.65}
+  details code{font-family:"IBM Plex Mono",monospace;background:var(--panel2);border-radius:5px;padding:1px 5px;font-size:12px}
+  footer{margin-top:34px;color:var(--muted);font-size:12.5px;line-height:1.7;text-align:center}
+  .toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,80px);background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:13px 22px;border-radius:999px;box-shadow:var(--shadow);transition:transform .25s;z-index:50;pointer-events:none;max-width:90vw;text-align:center}
+  .toast.show{transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div>
+      <h1 data-i18n="h1">Build a crosshair you can <span class="hl">actually see</span>.</h1>
+      <p data-i18n="heroSub">Tune your CS2 crosshair on map-style backgrounds, check it against bright walls and dark corners, then copy ready-to-paste console commands — free, no sign-up.</p>
+    </div>
+    <div class="hero-actions">
+      <button class="lang-btn" id="langBtn" type="button">中文</button>
+    </div>
+  </header>
+
+  <div class="lab">
+    <!-- ======= preview ======= -->
+    <section class="card stage-card" aria-label="Crosshair preview">
+      <div class="stage" id="stage">
+        <canvas id="stageCanvas"></canvas>
+        <div class="stage-hud">
+          <span class="hud-chip" id="hudScene">Dust Yard</span>
+          <span class="hud-chip" id="hudStyle">Style 4 · Static</span>
+        </div>
+        <div class="mag"><span class="mag-label">4×</span><canvas id="magCanvas" width="236" height="236"></canvas></div>
+      </div>
+      <div class="stage-bar" id="sceneBar" role="group" aria-label="Background"></div>
+      <div class="stage-bar">
+        <button class="mini-btn" id="targetBtn" type="button" aria-pressed="true" data-i18n="target">Enemy target</button>
+        <button class="mini-btn" id="centerBtn" type="button" data-i18n="recenter">Re-center</button>
+        <span class="spacer"></span>
+        <div class="seg" id="zoomSeg" role="group" aria-label="Preview zoom" style="flex:none">
+          <button type="button" data-zoom="1" aria-pressed="false">1×</button>
+          <button type="button" data-zoom="2" aria-pressed="true">2×</button>
+          <button type="button" data-zoom="3" aria-pressed="false">3×</button>
+        </div>
+      </div>
+      <p class="hint" data-i18n="stageHint">Move your mouse (or drag) to aim. Click and hold to fire — dynamic styles spread, and with recoil-follow on, the crosshair climbs like it does in game.</p>
+      <div class="vis-row">
+        <div class="vis"><b data-i18n="visBright">Bright wall</b><span id="visBrightVal">—</span></div>
+        <div class="vis"><b data-i18n="visDark">Dark corner</b><span id="visDarkVal">—</span></div>
+        <div class="vis"><b data-i18n="visSize">On-screen size</b><span id="visSizeVal">—</span></div>
+      </div>
+    </section>
+
+    <!-- ======= controls ======= -->
+    <div class="controls">
+      <section class="card panel">
+        <h2 data-i18n="presets">Presets</h2>
+        <p class="sub" data-i18n="presetsSub">Start from a proven shape, then make it yours.</p>
+        <div class="presets" id="presetGrid"></div>
+        <div class="row-actions">
+          <button class="btn" id="randomBtn" type="button">🎲 <span data-i18n="random">Randomize</span></button>
+          <button class="btn" id="resetBtn" type="button" data-i18n="reset">Reset to classic</button>
+        </div>
+      </section>
+
+      <section class="card panel">
+        <h2 data-i18n="shape">Shape</h2>
+        <p class="sub" data-i18n="shapeSub">CS2 now measures length, gap and thickness in pixels.</p>
+
+        <div class="ctl">
+          <div class="ctl-head"><label for="styleSel" data-i18n="style">Style</label></div>
+          <select id="styleSel"></select>
+          <div class="note" id="styleNote"></div>
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-head"><label for="lengthRange" data-i18n="length">Length</label>
+            <span class="val"><input type="number" id="lengthNum" min="0" max="40" step="1"> px</span></div>
+          <input type="range" id="lengthRange" min="0" max="24" step="1">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-head"><label for="gapRange" data-i18n="gap">Gap</label>
+            <span class="val"><input type="number" id="gapNum" min="-16" max="24" step="1"> px</span></div>
+          <input type="range" id="gapRange" min="-12" max="16" step="1">
+          <div class="note" data-i18n="gapNote">Negative values pull the lines toward the center.</div>
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-head"><label for="thickRange" data-i18n="thickness">Thickness</label>
+            <span class="val"><input type="number" id="thickNum" min="1" max="12" step="1"> px</span></div>
+          <input type="range" id="thickRange" min="1" max="8" step="1">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-head"><label data-i18n="outline">Outline</label></div>
+          <div class="seg" id="outlineSeg" role="group" aria-label="Outline">
+            <button type="button" data-outline="0" aria-pressed="false" data-i18n="outlineOff">Off · 0</button>
+            <button type="button" data-outline="1" aria-pressed="true" data-i18n="outlineFull">Full · 1</button>
+            <button type="button" data-outline="2" aria-pressed="false" data-i18n="outlineHalf">Half · 2</button>
+          </div>
+        </div>
+
+        <div class="toggle-grid">
+          <button class="toggle" id="dotToggle" type="button" aria-pressed="false">
+            <span><b data-i18n="dot">Center dot</b><small>cl_crosshairdot</small></span><span class="switch"></span>
+          </button>
+          <button class="toggle" id="tToggle" type="button" aria-pressed="false">
+            <span><b data-i18n="tshape">T-shape</b><small data-i18n="tshapeSub">Hides the top line</small></span><span class="switch"></span>
+          </button>
+          <button class="toggle" id="recoilToggle" type="button" aria-pressed="true">
+            <span><b data-i18n="recoil">Follow recoil</b><small data-i18n="recoilSub">Crosshair climbs when spraying</small></span><span class="switch"></span>
+          </button>
+          <button class="toggle" id="friendlyToggle" type="button" aria-pressed="false">
+            <span><b data-i18n="friendly">Teammate warning</b><small data-i18n="friendlySub">Preview only — flashes over the target</small></span><span class="switch"></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="card panel">
+        <h2 data-i18n="color">Color</h2>
+        <p class="sub" data-i18n="colorSub">Cyan and green survive the most backgrounds. White needs an outline.</p>
+        <div class="swatches" id="swatches"></div>
+        <div class="custom-color">
+          <input type="color" id="colorPicker" value="#00ff00" aria-label="Custom color">
+          <span class="rgb" id="rgbText"></span>
+        </div>
+        <div class="ctl" style="margin-bottom:0">
+          <div class="ctl-head"><label for="alphaRange" data-i18n="opacity">Opacity</label>
+            <span class="val"><input type="number" id="alphaNum" min="0" max="255" step="1"> / 255</span></div>
+          <input type="range" id="alphaRange" min="40" max="255" step="1">
+        </div>
+      </section>
+
+      <section class="card panel">
+        <h2 data-i18n="output">Take it in game</h2>
+        <p class="sub" data-i18n="outputSub">Paste into the CS2 developer console, or save as an autoexec file.</p>
+        <pre class="code" id="codeOut"></pre>
+        <div class="row-actions">
+          <button class="btn primary" id="copyBtn" type="button" data-i18n="copy">Copy commands</button>
+          <button class="btn" id="cfgBtn" type="button" data-i18n="downloadCfg">Download .cfg</button>
+        </div>
+        <div class="lab-code">
+          <code id="labCode"></code>
+          <button class="btn" id="copyLabBtn" type="button" data-i18n="copyCode">Copy lab code</button>
+        </div>
+        <p class="sub" style="margin:16px 0 8px" data-i18n="importSub">Import: paste console commands (new or legacy CS:GO style) or a lab code.</p>
+        <textarea id="importBox" spellcheck="false" placeholder="cl_crosshair_length 6&#10;cl_crosshair_gap -1&#10;…"></textarea>
+        <div class="row-actions">
+          <button class="btn" id="importBtn" type="button" data-i18n="applyImport">Apply import</button>
+        </div>
+        <p class="msg" id="importMsg" role="status"></p>
+      </section>
+    </div>
+  </div>
+
+  <!-- ======= steps ======= -->
+  <div class="steps">
+    <div class="card step"><div class="n">1</div><h3 data-i18n="step1t">Design it here</h3>
+      <p data-i18n="step1p">Check your crosshair on sand, plaster, industrial grey, a bright wall and a dark corner — if it survives all five, it survives a match.</p></div>
+    <div class="card step"><div class="n">2</div><h3 data-i18n="step2t">Open the console</h3>
+      <p data-i18n="step2p">In CS2: Settings → Game → Enable Developer Console → Yes, then press <code>~</code> and paste the commands.</p></div>
+    <div class="card step"><div class="n">3</div><h3 data-i18n="step3t">Make it permanent</h3>
+      <p data-i18n="step3p">Drop the downloaded file into your CS2 <code>cfg</code> folder as <code>autoexec.cfg</code> and add <code>+exec autoexec</code> to the launch options.</p></div>
+  </div>
+
+  <div class="below">
+    <section class="card panel">
+      <h2 data-i18n="edpiT">eDPI &amp; sensitivity</h2>
+      <p class="sub" data-i18n="edpiSub">A crosshair only works if your aim can put it on heads. Check your effective sensitivity.</p>
+      <div class="edpi-grid">
+        <div><label for="dpiIn">Mouse DPI</label><input type="number" id="dpiIn" value="800" min="100" max="6400" step="50"></div>
+        <div><label for="sensIn" data-i18n="sens">In-game sensitivity</label><input type="number" id="sensIn" value="1.00" min="0.05" max="10" step="0.01"></div>
+        <div><label for="newDpiIn" data-i18n="newDpi">Convert to DPI</label><input type="number" id="newDpiIn" value="400" min="100" max="6400" step="50"></div>
+        <div><label data-i18n="newSens">Same feel at that DPI</label><input type="text" id="newSensOut" readonly value="2.00"></div>
+      </div>
+      <div class="edpi-out">
+        <div class="stat"><b id="edpiVal">800</b><span>eDPI (DPI × sens)</span></div>
+        <div class="stat"><b id="cmVal">52.0 cm</b><span data-i18n="cm360">per 360° turn</span></div>
+        <div class="stat"><b id="edpiVerdict" style="font-size:16px;padding-top:5px">—</b><span id="edpiVerdictSub">600–1200 eDPI</span></div>
+      </div>
+    </section>
+
+    <section class="card panel">
+      <h2 data-i18n="faqT">Questions</h2>
+      <p class="sub">&nbsp;</p>
+      <details>
+        <summary data-i18n="faq1q">Which style should I use?</summary>
+        <p data-i18n="faq1a">Style 4 (Static Cross) is what most competitive players run: it never expands, so it never lies about where your bullets go. Dynamic styles (0, 1, 2, 7) show movement spread, which helps beginners learn to stop before shooting.</p>
+      </details>
+      <details>
+        <summary data-i18n="faq2q">My old CS:GO commands stopped working?</summary>
+        <p data-i18n="faq2a">CS2 rebuilt the crosshair around pixels. <code>cl_crosshairsize</code>, <code>cl_crosshairthickness</code> and <code>cl_crosshairalpha</code> are legacy now — use <code>cl_crosshair_length</code>, <code>cl_crosshair_thickness</code> and <code>cl_crosshaircolor_a</code>. Paste old commands into the import box above and they will be converted.</p>
+      </details>
+      <details>
+        <summary data-i18n="faq3q">Why does it look different on another PC?</summary>
+        <p data-i18n="faq3a">Length and thickness are in pixels, so resolution changes the on-screen size. The same config looks bigger at 1280×960 than at 1920×1080. Re-check with the zoom buttons and nudge length by 1–2 px if needed.</p>
+      </details>
+      <details>
+        <summary data-i18n="faq4q">Is the preview exact?</summary>
+        <p data-i18n="faq4a">Cross, dot and T-shape previews match the pixel values 1:1 at 1× zoom. Circle, square and quad styles are close approximations of the in-game shapes, and dynamic spread here is illustrative rather than a ballistic simulation.</p>
+      </details>
+    </section>
+  </div>
+
+  <footer data-i18n="footer">Crosshair Lab is a fan-made tool and is not affiliated with Valve. Counter-Strike is a trademark of Valve Corporation.</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+
+/* ---------------- i18n ---------------- */
+var I18N={
+ en:{h1:'Build a crosshair you can <span class="hl">actually see</span>.',
+ heroSub:"Tune your CS2 crosshair on map-style backgrounds, check it against bright walls and dark corners, then copy ready-to-paste console commands — free, no sign-up.",
+ target:"Enemy target",recenter:"Re-center",
+ stageHint:"Move your mouse (or drag) to aim. Click and hold to fire — dynamic styles spread, and with recoil-follow on, the crosshair climbs like it does in game.",
+ visBright:"Bright wall",visDark:"Dark corner",visSize:"On-screen size",
+ presets:"Presets",presetsSub:"Start from a proven shape, then make it yours.",random:"Randomize",reset:"Reset to classic",
+ shape:"Shape",shapeSub:"CS2 now measures length, gap and thickness in pixels.",style:"Style",
+ length:"Length",gap:"Gap",gapNote:"Negative values pull the lines toward the center.",thickness:"Thickness",
+ outline:"Outline (cl_crosshair_drawoutline)",outlineOff:"Off · 0",outlineFull:"Full · 1",outlineHalf:"Half · 2",
+ dot:"Center dot",tshape:"T-shape",tshapeSub:"Hides the top line",recoil:"Follow recoil",recoilSub:"Crosshair climbs when spraying",
+ friendly:"Teammate warning",friendlySub:"Preview only — flashes over the target",
+ color:"Color",colorSub:"Cyan and green survive the most backgrounds. White needs an outline.",opacity:"Opacity",
+ output:"Take it in game",outputSub:"Paste into the CS2 developer console, or save as an autoexec file.",
+ copy:"Copy commands",downloadCfg:"Download .cfg",copyCode:"Copy lab code",
+ importSub:"Import: paste console commands (new or legacy CS:GO style) or a lab code.",applyImport:"Apply import",
+ step1t:"Design it here",step1p:"Check your crosshair on sand, plaster, industrial grey, a bright wall and a dark corner — if it survives all five, it survives a match.",
+ step2t:"Open the console",step2p:"In CS2: Settings → Game → Enable Developer Console → Yes, then press <code>~</code> and paste the commands.",
+ step3t:"Make it permanent",step3p:"Drop the downloaded file into your CS2 <code>cfg</code> folder as <code>autoexec.cfg</code> and add <code>+exec autoexec</code> to the launch options.",
+ edpiT:"eDPI & sensitivity",edpiSub:"A crosshair only works if your aim can put it on heads. Check your effective sensitivity.",
+ sens:"In-game sensitivity",newDpi:"Convert to DPI",newSens:"Same feel at that DPI",cm360:"per 360° turn",verdict:"typical range check",
+ faqT:"Questions",
+ faq1q:"Which style should I use?",faq1a:"Style 4 (Static Cross) is what most competitive players run: it never expands, so it never lies about where your bullets go. Dynamic styles (0, 1, 2, 7) show movement spread, which helps beginners learn to stop before shooting.",
+ faq2q:"My old CS:GO commands stopped working?",faq2a:"CS2 rebuilt the crosshair around pixels. <code>cl_crosshairsize</code>, <code>cl_crosshairthickness</code> and <code>cl_crosshairalpha</code> are legacy now — use <code>cl_crosshair_length</code>, <code>cl_crosshair_thickness</code> and <code>cl_crosshaircolor_a</code>. Paste old commands into the import box above and they will be converted.",
+ faq3q:"Why does it look different on another PC?",faq3a:"Length and thickness are in pixels, so resolution changes the on-screen size. The same config looks bigger at 1280×960 than at 1920×1080. Re-check with the zoom buttons and nudge length by 1–2 px if needed.",
+ faq4q:"Is the preview exact?",faq4a:"Cross, dot and T-shape previews match the pixel values 1:1 at 1× zoom. Circle, square and quad styles are close approximations of the in-game shapes, and dynamic spread here is illustrative rather than a ballistic simulation.",
+ footer:"Crosshair Lab is a fan-made tool and is not affiliated with Valve. Counter-Strike is a trademark of Valve Corporation.",
+ copied:"Commands copied — paste them in the CS2 console",copiedCode:"Lab code copied",cfgSaved:"autoexec.cfg downloaded",
+ importOk:"Imported. Check the preview, then copy your commands.",importLegacy:"Legacy CS:GO commands converted to the new pixel values.",
+ importErr:"Nothing recognizable in there — paste console commands or a lab code.",
+ visOk:"Clearly visible",visWeak:"Easy to lose — add outline or change color",visMid:"Readable, outline helps",
+ sizeSmall:"Small & precise",sizeMid:"Balanced",sizeBig:"Large — may cover targets",
+ edpiLow:"Very low — arm aiming",edpiTyp:"Typical pro range",edpiHigh:"High — wrist aiming",edpiVeryHigh:"Very high — hard to control"},
+ zh:{h1:'做一个<span class="hl">真正看得见</span>的准星。',
+ heroSub:"在地图风格背景上调你的 CS2 准星，检查它在亮墙和暗角的表现，然后复制可直接粘贴的控制台命令——免费，无需注册。",
+ target:"敌人靶子",recenter:"回到中心",
+ stageHint:"移动鼠标（或拖动）瞄准，按住点击开火——动态样式会扩散；开启跟随后坐力后，准星会像游戏里一样上跳。",
+ visBright:"亮色墙面",visDark:"黑暗角落",visSize:"屏幕尺寸",
+ presets:"预设",presetsSub:"从成熟的形状出发，再调成你自己的。",random:"随机一个",reset:"重置为经典",
+ shape:"形状",shapeSub:"CS2 现在用像素计量长度、间隙和粗细。",style:"样式",
+ length:"长度",gap:"间隙",gapNote:"负值会把线条拉向中心。",thickness:"粗细",
+ outline:"描边 (cl_crosshair_drawoutline)",outlineOff:"关 · 0",outlineFull:"完整 · 1",outlineHalf:"半描边 · 2",
+ dot:"中心点",tshape:"T 形",tshapeSub:"隐藏上方线条",recoil:"跟随弹道",recoilSub:"扫射时准星上跳",
+ friendly:"队友警告",friendlySub:"仅预览——在靶子上闪烁提示",
+ color:"颜色",colorSub:"青色和绿色在最多背景下都醒目；白色需要描边。",opacity:"不透明度",
+ output:"带进游戏",outputSub:"粘贴到 CS2 开发者控制台，或保存为 autoexec 文件。",
+ copy:"复制命令",downloadCfg:"下载 .cfg",copyCode:"复制实验室代码",
+ importSub:"导入：粘贴控制台命令（新版或旧版 CS:GO 格式）或实验室代码。",applyImport:"应用导入",
+ step1t:"先在这里设计",step1p:"在沙地、灰墙、工业灰、亮墙和暗角五种背景下检查准星——五种都看得清，比赛里就没问题。",
+ step2t:"打开控制台",step2p:"在 CS2 里：设置 → 游戏 → 启用开发者控制台 → 是，然后按 <code>~</code> 粘贴命令。",
+ step3t:"永久保存",step3p:"把下载的文件放进 CS2 的 <code>cfg</code> 文件夹并命名为 <code>autoexec.cfg</code>，启动项加上 <code>+exec autoexec</code>。",
+ edpiT:"eDPI 与灵敏度",edpiSub:"准星再好，也得瞄得准。检查一下你的有效灵敏度。",
+ sens:"游戏内灵敏度",newDpi:"换算到 DPI",newSens:"该 DPI 下的等效灵敏度",cm360:"转 360° 的距离",verdict:"常见范围参考",
+ faqT:"常见问题",
+ faq1q:"该用哪种样式？",faq1a:"样式 4（静态十字）是大多数竞技玩家的选择：它不会扩散，不会误导你的弹道判断。动态样式（0、1、2、7）会显示移动扩散，适合新手练习急停。",
+ faq2q:"我旧的 CS:GO 命令失效了？",faq2a:"CS2 已把准星改为像素制。<code>cl_crosshairsize</code>、<code>cl_crosshairthickness</code>、<code>cl_crosshairalpha</code> 已是旧命令——请改用 <code>cl_crosshair_length</code>、<code>cl_crosshair_thickness</code> 和 <code>cl_crosshaircolor_a</code>。把旧命令粘贴到上方导入框即可自动转换。",
+ faq3q:"为什么在别的电脑上看起来不一样？",faq3a:"长度和粗细以像素计，分辨率会改变屏幕上的实际大小。同样的配置在 1280×960 下比 1920×1080 更大。用缩放按钮检查，必要时把长度微调 1–2 像素。",
+ faq4q:"预览准确吗？",faq4a:"十字、圆点和 T 形在 1× 缩放下与像素值 1:1 对应。圆形、方形和四点样式是接近游戏内形状的近似，动态扩散为示意效果，并非弹道模拟。",
+ footer:"Crosshair Lab 是粉丝自制工具，与 Valve 无关。Counter-Strike 是 Valve Corporation 的商标。",
+ copied:"命令已复制——去 CS2 控制台粘贴吧",copiedCode:"实验室代码已复制",cfgSaved:"autoexec.cfg 已下载",
+ importOk:"导入成功。检查预览后复制你的命令。",importLegacy:"已把旧版 CS:GO 命令转换为新的像素值。",
+ importErr:"没识别出内容——请粘贴控制台命令或实验室代码。",
+ visOk:"清晰可见",visWeak:"容易丢失——加描边或换颜色",visMid:"可读，有描边更好",
+ sizeSmall:"小巧精准",sizeMid:"均衡",sizeBig:"偏大——可能遮挡目标",
+ edpiLow:"很低——手臂流",edpiTyp:"职业常见范围",edpiHigh:"偏高——手腕流",edpiVeryHigh:"非常高——难以控制"}
+};
+var lang="en";
+function t(k){return I18N[lang][k]||k}
+
+/* ---------------- state ---------------- */
+var DEFAULTS={style:4,length:6,gap:-1,thickness:2,dot:0,tshape:0,outline:1,r:0,g:255,b:0,a:255,recoil:1};
+var S=Object.assign({},DEFAULTS);
+var scene="dust",zoom=2,showTarget=true,friendly=false;
+var aim={x:null,y:null},spread=0,kick=0,flash=0,firing=false,lastShot=0;
+
+var STYLES=[
+ {v:0,en:"0 · Dynamic Cross",zh:"0 · 动态十字",dyn:true,noteEn:"Expands while moving and shooting.",noteZh:"移动和射击时扩散。"},
+ {v:1,en:"1 · Dynamic Circle",zh:"1 · 动态圆环",dyn:true,noteEn:"A ring that grows with your spread.",noteZh:"随扩散变大的圆环。"},
+ {v:2,en:"2 · Dynamic Cross (Legacy)",zh:"2 · 动态十字（经典）",dyn:true,noteEn:"Old-school dynamic cross with bigger spread.",noteZh:"经典动态十字，扩散更明显。"},
+ {v:3,en:"3 · Static Circle",zh:"3 · 静态圆环",dyn:false,noteEn:"Fixed ring — good for tracking heads.",noteZh:"固定圆环，适合跟枪爆头。"},
+ {v:4,en:"4 · Static Cross",zh:"4 · 静态十字",dyn:false,noteEn:"The competitive standard. Never moves.",noteZh:"竞技标准，永不扩散。"},
+ {v:5,en:"5 · Static Cross (Shot Feedback)",zh:"5 · 静态十字（射击反馈）",dyn:false,noteEn:"Static, with a flash when you fire.",noteZh:"静态，开火时有反馈闪烁。"},
+ {v:6,en:"6 · Dot Only",zh:"6 · 纯圆点",dyn:false,noteEn:"Just a dot. Minimal and brave.",noteZh:"只有一个点，极简大胆。"},
+ {v:7,en:"7 · Dynamic Quad (Default)",zh:"7 · 动态四点（默认）",dyn:true,noteEn:"CS2's default style.",noteZh:"CS2 的默认样式。"},
+ {v:8,en:"8 · Static Square",zh:"8 · 静态方框",dyn:false,noteEn:"A fixed square frame.",noteZh:"固定方框。"},
+ {v:9,en:"9 · Static Quad",zh:"9 · 静态四点",dyn:false,noteEn:"Four diagonal bars, fixed.",noteZh:"四条对角短线，固定不动。"}
+];
+var PRESETS=[
+ {en:"Classic Green",zh:"经典绿",s:{style:4,length:6,gap:-1,thickness:2,dot:0,tshape:0,outline:1,r:0,g:255,b:0,a:255,recoil:1}},
+ {en:"Cyan Precision",zh:"青色精准",s:{style:4,length:5,gap:-2,thickness:2,dot:0,tshape:0,outline:1,r:0,g:255,b:255,a:255,recoil:1}},
+ {en:"Aggressive Small",zh:"激进小准星",s:{style:4,length:4,gap:-3,thickness:2,dot:0,tshape:0,outline:1,r:0,g:255,b:0,a:255,recoil:1}},
+ {en:"Dot Only",zh:"纯圆点",s:{style:6,length:0,gap:0,thickness:3,dot:1,tshape:0,outline:1,r:0,g:255,b:255,a:255,recoil:1}},
+ {en:"Yellow Classic",zh:"经典黄",s:{style:4,length:8,gap:2,thickness:2,dot:0,tshape:0,outline:1,r:255,g:255,b:0,a:255,recoil:1}},
+ {en:"White Minimal",zh:"极简白",s:{style:4,length:5,gap:1,thickness:1,dot:0,tshape:0,outline:1,r:255,g:255,b:255,a:235,recoil:1}},
+ {en:"Big & Bold",zh:"大而醒目",s:{style:4,length:12,gap:4,thickness:3,dot:0,tshape:0,outline:1,r:0,g:255,b:0,a:255,recoil:0}},
+ {en:"Pink Pop",zh:"粉色醒目",s:{style:4,length:6,gap:0,thickness:2,dot:0,tshape:0,outline:2,r:255,g:0,b:128,a:255,recoil:1}},
+ {en:"T-Shape",zh:"T 形",s:{style:4,length:7,gap:-1,thickness:2,dot:0,tshape:1,outline:1,r:0,g:255,b:255,a:255,recoil:1}},
+ {en:"Static Circle",zh:"静态圆环",s:{style:3,length:6,gap:2,thickness:2,dot:1,tshape:0,outline:1,r:0,g:255,b:255,a:255,recoil:1}}
+];
+var SWATCHES=[[0,255,0],[0,255,255],[255,255,0],[255,0,0],[0,128,255],[255,255,255],[255,0,128],[255,140,0],[170,0,255]];
+var SCENES=[
+ {id:"dust",en:"Dust Yard",zh:"沙漠庭院"},{id:"mirage",en:"Mirage Mid",zh:"荒漠迷城中路"},
+ {id:"nuke",en:"Nuke Yard",zh:"核子危机外场"},{id:"range",en:"Training Range",zh:"训练场"},
+ {id:"bright",en:"Bright Wall",zh:"亮墙"},{id:"dark",en:"Dark Corner",zh:"暗角"}
+];
+
+/* ---------------- drawing ---------------- */
+function drawScene(ctx,w,h,id){
+  var horizon=h*0.62;
+  function rect(x,y,rw,rh,c){ctx.fillStyle=c;ctx.fillRect(x,y,rw,rh)}
+  function poly(pts,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(var i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fill()}
+  if(id==="bright"){rect(0,0,w,h,"#e8e4da");rect(0,horizon,w,h-horizon,"#cfc9ba");
+    ctx.strokeStyle="rgba(0,0,0,.08)";for(var i=0;i<6;i++){ctx.beginPath();ctx.moveTo(0,h*0.12*i);ctx.lineTo(w,h*0.12*i);ctx.stroke()}return}
+  if(id==="dark"){rect(0,0,w,h,"#14171c");rect(0,horizon,w,h-horizon,"#0c0e12");
+    rect(w*0.68,0,w*0.32,h*0.62,"#1b1f26");rect(0,0,w*0.14,h*0.62,"#101318");return}
+  if(id==="range"){
+    rect(0,0,w,horizon,"#232a33");rect(0,horizon,w,h-horizon,"#171d24");
+    ctx.strokeStyle="rgba(255,255,255,.07)";ctx.lineWidth=1;
+    for(var i=1;i<8;i++){ctx.beginPath();ctx.moveTo(w*i/8,horizon);ctx.lineTo(w*(i/8-0.5)*1.6+w/2,h);ctx.stroke()}
+    [0.18,0.82].forEach(function(fx){
+      var tx=w*fx,ty=h*0.34;ctx.strokeStyle="#3d4a58";ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(tx,ty,h*0.075,0,7);ctx.stroke();
+      ctx.beginPath();ctx.arc(tx,ty,h*0.045,0,7);ctx.stroke();
+      ctx.fillStyle="#e05252";ctx.beginPath();ctx.arc(tx,ty,4,0,7);ctx.fill();
+      ctx.strokeStyle="#3d4a58";ctx.beginPath();ctx.moveTo(tx,ty+h*0.075);ctx.lineTo(tx,horizon);ctx.stroke();
+    });
+    rect(0,horizon-2,w,3,"#2e3947");return}
+  if(id==="dust"){
+    rect(0,0,w,horizon,"#d9b77c");rect(0,horizon,w,h-horizon,"#c2a068");
+    poly([[0,horizon],[w*0.30,h*0.30],[w*0.30,horizon]],"#c8a468");
+    rect(w*0.30,h*0.22,w*0.40,horizon-h*0.22,"#e2c288");
+    rect(w*0.70,h*0.34,w*0.30,horizon-h*0.34,"#cfa96f");
+    rect(w*0.44,h*0.36,w*0.12,horizon-h*0.36,"#6e5636"); /* doorway */
+    rect(w*0.44,h*0.36,w*0.12,6,"#8a6d42");
+    rect(w*0.10,h*0.30,w*0.07,h*0.10,"#7a5f38"); /* window */
+    rect(w*0.80,h*0.42,w*0.08,h*0.09,"#7a5f38");
+    /* crates */
+    rect(w*0.16,horizon-h*0.20,w*0.13,h*0.20,"#9a7a48");rect(w*0.16,horizon-h*0.20,w*0.13,5,"#b08c54");
+    rect(w*0.74,horizon-h*0.15,w*0.11,h*0.15,"#8f6f40");rect(w*0.74,horizon-h*0.15,w*0.11,5,"#a37f4c");
+    ctx.strokeStyle="rgba(90,65,30,.35)";ctx.lineWidth=2;
+    ctx.strokeRect(w*0.16,horizon-h*0.20,w*0.13,h*0.20);ctx.strokeRect(w*0.74,horizon-h*0.15,w*0.11,h*0.15);
+    poly([[0,h],[w*0.3,horizon],[w*0.7,horizon],[w,h]],"rgba(255,240,200,.10)");return}
+  if(id==="mirage"){
+    rect(0,0,w,horizon,"#e6d3ae");rect(0,horizon,w,h-horizon,"#b99f74");
+    rect(w*0.36,h*0.14,w*0.28,horizon-h*0.14,"#efe0bd");
+    /* arch */
+    ctx.fillStyle="#5d4a30";ctx.beginPath();
+    ctx.moveTo(w*0.44,horizon);ctx.lineTo(w*0.44,h*0.34);
+    ctx.arc(w*0.50,h*0.34,w*0.06,Math.PI,0);ctx.lineTo(w*0.56,horizon);ctx.closePath();ctx.fill();
+    rect(0,h*0.30,w*0.36,horizon-h*0.30,"#dcc294");
+    rect(w*0.64,h*0.26,w*0.36,horizon-h*0.26,"#d3b985");
+    rect(w*0.08,h*0.40,w*0.09,h*0.12,"#6b5436");rect(w*0.82,h*0.38,w*0.09,h*0.12,"#6b5436");
+    rect(w*0.20,horizon-h*0.17,w*0.12,h*0.17,"#a98a58");rect(w*0.68,horizon-h*0.13,w*0.10,h*0.13,"#9c7d4f");
+    ctx.strokeStyle="rgba(110,85,45,.4)";ctx.lineWidth=2;
+    ctx.strokeRect(w*0.20,horizon-h*0.17,w*0.12,h*0.17);
+    poly([[w*0.36,h],[w*0.44,horizon],[w*0.56,horizon],[w*0.64,h]],"rgba(255,248,225,.16)");return}
+  /* nuke */
+  rect(0,0,w,horizon,"#9fb4c0");rect(0,horizon,w,h-horizon,"#7e8b93");
+  rect(w*0.06,h*0.18,w*0.30,horizon-h*0.18,"#b9c6cd");
+  rect(w*0.62,h*0.10,w*0.32,horizon-h*0.10,"#a7b8c1");
+  rect(w*0.40,h*0.30,w*0.20,horizon-h*0.30,"#8fa5b0");
+  ctx.fillStyle="#5c6e78";
+  for(var r=0;r<3;r++)for(var c=0;c<3;c++)ctx.fillRect(w*(0.10+c*0.085),h*(0.24+r*0.11),w*0.055,h*0.07);
+  for(var r2=0;r2<4;r2++)for(var c2=0;c2<3;c2++)ctx.fillRect(w*(0.66+c2*0.09),h*(0.16+r2*0.105),w*0.06,h*0.065);
+  rect(w*0.465,h*0.42,w*0.07,horizon-h*0.42,"#42525c");
+  /* silo */
+  ctx.fillStyle="#c3d0d7";ctx.beginPath();ctx.ellipse(w*0.90,h*0.30,w*0.055,h*0.20,0,0,7);ctx.fill();
+  rect(w*0.845,h*0.30,w*0.11,horizon-h*0.30,"#b4c2ca");
+  rect(w*0.16,horizon-h*0.16,w*0.13,h*0.16,"#6d7d87");rect(w*0.70,horizon-h*0.12,w*0.11,h*0.12,"#647480");
+  ctx.fillStyle="#d8b13a";ctx.fillRect(w*0.16,horizon-h*0.16,w*0.13,6);ctx.fillRect(w*0.70,horizon-h*0.12,w*0.11,6);
+}
+function drawTarget(ctx,w,h){
+  var cx=w/2,headY=h*0.40,hr=h*0.052;
+  ctx.save();
+  ctx.fillStyle="rgba(0,0,0,.28)";ctx.beginPath();ctx.ellipse(cx,h*0.80,w*0.075,h*0.022,0,0,7);ctx.fill();
+  /* legs */
+  ctx.fillStyle="#2c3138";
+  ctx.fillRect(cx-w*0.032,h*0.60,w*0.026,h*0.20);ctx.fillRect(cx+w*0.006,h*0.60,w*0.026,h*0.20);
+  /* torso vest */
+  ctx.fillStyle="#3a4149";
+  ctx.beginPath();
+  ctx.moveTo(cx-w*0.045,h*0.47);ctx.lineTo(cx+w*0.045,h*0.47);
+  ctx.lineTo(cx+w*0.038,h*0.62);ctx.lineTo(cx-w*0.038,h*0.62);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#2e343c";ctx.fillRect(cx-w*0.034,h*0.50,w*0.068,h*0.085);
+  /* arms + rifle */
+  ctx.strokeStyle="#343b44";ctx.lineWidth=h*0.032;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(cx-w*0.042,h*0.485);ctx.lineTo(cx-w*0.018,h*0.56);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx+w*0.042,h*0.485);ctx.lineTo(cx+w*0.030,h*0.545);ctx.stroke();
+  ctx.strokeStyle="#1d2126";ctx.lineWidth=h*0.020;
+  ctx.beginPath();ctx.moveTo(cx-w*0.030,h*0.565);ctx.lineTo(cx+w*0.075,h*0.535);ctx.stroke();
+  /* head */
+  ctx.fillStyle="#c9a184";ctx.beginPath();ctx.arc(cx,headY,hr,0,7);ctx.fill();
+  ctx.fillStyle="#22262c";ctx.beginPath();ctx.arc(cx,headY-hr*0.18,hr*1.02,Math.PI,0);ctx.fill();
+  ctx.fillRect(cx-hr*1.02,headY-hr*0.20,hr*2.04,hr*0.34);
+  ctx.restore();
+}
+function crosshairRects(s,spreadPx){
+  /* returns list of [x,y,w,h] relative to center, in game pixels */
+  var len=s.length,th=s.thickness,gap=s.gap+spreadPx,rects=[];
+  var inner=gap,half=th/2;
+  if(s.style===6){return rects}
+  if(s.style===1||s.style===3||s.style===8){return rects}
+  if(s.style===7||s.style===9){
+    var d=(gap+len*0.4)*0.7071,seg=Math.max(2,len*0.7);
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){
+      rects.push([q[0]*d-seg/2,q[1]*d-half,seg,th]);
+    });
+    return rects;
+  }
+  rects.push([inner,-half,len,th]);            /* right */
+  rects.push([-inner-len,-half,len,th]);        /* left */
+  rects.push([-half,inner,th,len]);             /* bottom */
+  if(!s.tshape)rects.push([-half,-inner-len,th,len]); /* top */
+  return rects;
+}
+function drawCrosshair(ctx,cx,cy,s,scale,spreadPx,flashAmt,friendlyOn){
+  var col="rgb("+s.r+","+s.g+","+s.b+")";
+  ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+  ctx.globalAlpha=s.a/255;
+  var rects=crosshairRects(s,spreadPx);
+  var isRing=(s.style===1||s.style===3),isSquare=(s.style===8);
+  function paint(expand,color){
+    ctx.fillStyle=color;ctx.strokeStyle=color;
+    rects.forEach(function(r){ctx.fillRect(r[0]-expand,r[1]-expand,r[2]+expand*2,r[3]+expand*2)});
+    if(s.dot||s.style===6){
+      var d=Math.max(2,s.thickness+1);
+      ctx.fillRect(-d/2-expand,-d/2-expand,d+expand*2,d+expand*2);
+    }
+    if(isRing){
+      ctx.lineWidth=s.thickness+expand*2;
+      ctx.beginPath();ctx.arc(0,0,Math.max(2,s.gap+spreadPx+s.length*0.6),0,7);ctx.stroke();
+    }
+    if(isSquare){
+      var half2=Math.max(3,s.gap+spreadPx+s.length*0.6);
+      ctx.lineWidth=s.thickness+expand*2;
+      ctx.strokeRect(-half2,-half2,half2*2,half2*2);
+    }
+  }
+  if(s.outline===1)paint(1,"rgba(0,0,0,0.9)");
+  else if(s.outline===2)paint(0.5,"rgba(0,0,0,0.55)");
+  paint(0,col);
+  if(flashAmt>0.02){
+    ctx.globalAlpha=flashAmt*0.55;ctx.strokeStyle="#ffffff";ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(0,0,10+(1-flashAmt)*16,0,7);ctx.stroke();
+  }
+  if(friendlyOn){
+    ctx.globalAlpha=0.95;ctx.strokeStyle="#ffb02e";ctx.lineWidth=2;
+    var R=Math.max(14,s.gap+s.length+8);
+    ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-R*0.7,R*0.7);ctx.lineTo(R*0.7,-R*0.7);ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------------- stage render loop ---------------- */
+var stage=$("stage"),cv=$("stageCanvas"),ctx=cv.getContext("2d");
+var mag=$("magCanvas"),mctx=mag.getContext("2d");
+function resize(){
+  var r=stage.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+}
+window.addEventListener("resize",resize);
+function isDynamic(){var st=STYLES[S.style];return st&&st.dyn}
+function frame(now){
+  var w=cv.width,h=cv.height;
+  if(w>0){
+    drawScene(ctx,w,h,scene);
+    if(showTarget)drawTarget(ctx,w,h);
+    var dpr=Math.min(2,window.devicePixelRatio||1);
+    var cx=(aim.x===null?w/2:aim.x*dpr),cy=(aim.y===null?h*0.42:aim.y*dpr)-kick*dpr;
+    var sp=isDynamic()?spread:0;
+    drawCrosshair(ctx,cx,cy,S,zoom*dpr,sp,flash,friendly&&showTarget);
+    /* magnifier */
+    var mw=mag.width,mh=mag.height;
+    mctx.fillStyle="#10161d";mctx.fillRect(0,0,mw,mh);
+    mctx.strokeStyle="rgba(255,255,255,.09)";mctx.lineWidth=1;
+    for(var i=1;i<6;i++){mctx.beginPath();mctx.moveTo(mw*i/6,0);mctx.lineTo(mw*i/6,mh);mctx.stroke();
+      mctx.beginPath();mctx.moveTo(0,mh*i/6);mctx.lineTo(mw,mh*i/6);mctx.stroke()}
+    drawCrosshair(mctx,mw/2,mh/2,S,4,sp,0,false);
+  }
+  spread*=0.90;if(spread<0.02)spread=0;
+  kick*=0.88;if(kick<0.05)kick=0;
+  flash*=0.82;if(flash<0.02)flash=0;
+  if(firing&&now-lastShot>115){shoot(now)}
+  requestAnimationFrame(frame);
+}
+function shoot(now){
+  lastShot=now||performance.now();
+  if(isDynamic())spread=Math.min(26,spread+(S.style===2?7:5));
+  if(S.recoil)kick=Math.min(46,kick+7);
+  if(S.style===5)flash=1;
+}
+var lastAim=null;
+function setAim(e){
+  var r=stage.getBoundingClientRect();
+  var x=e.clientX-r.left,y=e.clientY-r.top;
+  if(lastAim&&isDynamic()){
+    var d=Math.hypot(x-lastAim.x,y-lastAim.y);
+    spread=Math.min(18,spread+d*0.06);
+  }
+  lastAim={x:x,y:y};aim.x=x;aim.y=y;
+}
+stage.addEventListener("pointermove",setAim);
+stage.addEventListener("pointerdown",function(e){setAim(e);firing=true;shoot(performance.now())});
+window.addEventListener("pointerup",function(){firing=false});
+stage.addEventListener("pointerleave",function(){lastAim=null});
+
+/* ---------------- output ---------------- */
+function commands(){
+  return [
+    "cl_crosshairstyle "+S.style,
+    "cl_crosshair_length "+S.length,
+    "cl_crosshair_gap "+S.gap,
+    "cl_crosshair_thickness "+S.thickness,
+    "cl_crosshairdot "+S.dot,
+    "cl_crosshair_t "+S.tshape,
+    "cl_crosshair_drawoutline "+S.outline,
+    "cl_crosshaircolor_r "+S.r,
+    "cl_crosshaircolor_g "+S.g,
+    "cl_crosshaircolor_b "+S.b,
+    "cl_crosshaircolor_a "+S.a,
+    "cl_crosshair_recoil "+S.recoil
+  ].join("\n");
+}
+function labCode(){
+  var arr=[S.style,S.length,S.gap,S.thickness,S.dot,S.tshape,S.outline,S.r,S.g,S.b,S.a,S.recoil];
+  return "CHL-"+btoa(arr.join(",")).replace(/=+$/,"").replace(/\+/g,"-").replace(/\//g,"_");
+}
+function luminance(r,g,b){
+  function f(c){c/=255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4)}
+  return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b);
+}
+function contrast(l1,l2){var hi=Math.max(l1,l2),lo=Math.min(l1,l2);return (hi+0.05)/(lo+0.05)}
+function visText(bgLum){
+  var raw=contrast(luminance(S.r,S.g,S.b),bgLum);
+  var eff=raw;
+  if(S.outline===1)eff*=1.9;else if(S.outline===2)eff*=1.4;
+  eff*=0.35+0.65*(S.a/255);
+  var ratio=Math.min(21,raw).toFixed(1)+":1";
+  if(eff>=3.2)return '<span class="ok">●</span> '+t("visOk")+" · "+ratio;
+  if(eff>=1.9)return '<span class="weak">●</span> '+t("visMid")+" · "+ratio;
+  return '<span class="weak">●</span> '+t("visWeak")+" · "+ratio;
+}
+function refresh(){
+  $("codeOut").textContent=commands();
+  $("labCode").textContent=labCode();
+  $("rgbText").innerHTML="RGB <b>"+S.r+" · "+S.g+" · "+S.b+"</b> &nbsp;#"+
+    [S.r,S.g,S.b].map(function(v){return v.toString(16).padStart(2,"0")}).join("").toUpperCase();
+  $("colorPicker").value="#"+[S.r,S.g,S.b].map(function(v){return v.toString(16).padStart(2,"0")}).join("");
+  $("visBrightVal").innerHTML=visText(luminance(232,228,218));
+  $("visDarkVal").innerHTML=visText(luminance(16,19,24));
+  var total=Math.max(S.thickness,(S.gap+S.length)*2+S.thickness);
+  $("visSizeVal").textContent=total+" px · "+(total<=22?t("sizeSmall"):total<=36?t("sizeMid"):t("sizeBig"));
+  var st=STYLES[S.style];
+  $("hudStyle").textContent="Style "+S.style+" · "+(st.dyn?(lang==="zh"?"动态":"Dynamic"):(lang==="zh"?"静态":"Static"));
+  $("styleNote").textContent=lang==="zh"?st.noteZh:st.noteEn;
+  /* sync controls */
+  $("styleSel").value=String(S.style);
+  [["length",S.length],["gap",S.gap],["thick",S.thickness],["alpha",S.a]].forEach(function(p){
+    $(p[0]+"Range").value=p[1];$(p[0]+"Num").value=p[1];
+  });
+  document.querySelectorAll("#outlineSeg button").forEach(function(b){
+    b.setAttribute("aria-pressed",String(+b.dataset.outline===S.outline))});
+  $("dotToggle").setAttribute("aria-pressed",String(!!S.dot));
+  $("tToggle").setAttribute("aria-pressed",String(!!S.tshape));
+  $("recoilToggle").setAttribute("aria-pressed",String(!!S.recoil));
+  document.querySelectorAll(".swatch").forEach(function(b){
+    var c=b.dataset.rgb.split(",").map(Number);
+    b.setAttribute("aria-pressed",String(c[0]===S.r&&c[1]===S.g&&c[2]===S.b))});
+  document.querySelectorAll(".preset").forEach(function(b,i){
+    b.setAttribute("aria-pressed",String(JSON.stringify(PRESETS[i].s)===JSON.stringify(S)))});
+}
+
+/* ---------------- build UI ---------------- */
+var styleSel=$("styleSel");
+function buildStyles(){
+  styleSel.innerHTML="";
+  STYLES.forEach(function(st){
+    var o=document.createElement("option");o.value=st.v;o.textContent=lang==="zh"?st.zh:st.en;styleSel.appendChild(o);
+  });
+}
+var sceneBar=$("sceneBar");
+function buildScenes(){
+  sceneBar.innerHTML="";
+  SCENES.forEach(function(sc){
+    var b=document.createElement("button");b.type="button";b.className="scene-btn";
+    b.textContent=lang==="zh"?sc.zh:sc.en;
+    b.setAttribute("aria-pressed",String(sc.id===scene));
+    b.addEventListener("click",function(){
+      scene=sc.id;$("hudScene").textContent=lang==="zh"?sc.zh:sc.en;buildScenes();
+    });
+    sceneBar.appendChild(b);
+  });
+  var cur=SCENES.filter(function(s){return s.id===scene})[0];
+  $("hudScene").textContent=lang==="zh"?cur.zh:cur.en;
+}
+var presetGrid=$("presetGrid");
+function buildPresets(){
+  presetGrid.innerHTML="";
+  PRESETS.forEach(function(p){
+    var b=document.createElement("button");b.type="button";b.className="preset";
+    var c=document.createElement("canvas");c.width=112;c.height=88;
+    drawCrosshair(c.getContext("2d"),56,44,p.s,2.2,0,0,false);
+    var s=document.createElement("span");s.textContent=lang==="zh"?p.zh:p.en;
+    b.appendChild(c);b.appendChild(s);
+    b.addEventListener("click",function(){S=Object.assign({},p.s);refresh()});
+    presetGrid.appendChild(b);
+  });
+}
+var sw=$("swatches");
+SWATCHES.forEach(function(c){
+  var b=document.createElement("button");b.type="button";b.className="swatch";
+  b.style.background="rgb("+c.join(",")+")";b.dataset.rgb=c.join(",");
+  b.setAttribute("aria-label","RGB "+c.join(" "));
+  b.addEventListener("click",function(){S.r=c[0];S.g=c[1];S.b=c[2];refresh()});
+  sw.appendChild(b);
+});
+
+/* ---------------- wiring ---------------- */
+styleSel.addEventListener("change",function(){S.style=+styleSel.value;refresh()});
+function bindSlider(key,rangeId,numId,min,max){
+  function set(v){v=Math.round(+v);if(isNaN(v))return;S[key]=Math.max(min,Math.min(max,v));refresh()}
+  $(rangeId).addEventListener("input",function(){set(this.value)});
+  $(numId).addEventListener("change",function(){set(this.value)});
+}
+bindSlider("length","lengthRange","lengthNum",0,40);
+bindSlider("gap","gapRange","gapNum",-16,24);
+bindSlider("thickness","thickRange","thickNum",1,12);
+bindSlider("a","alphaRange","alphaNum",0,255);
+document.querySelectorAll("#outlineSeg button").forEach(function(b){
+  b.addEventListener("click",function(){S.outline=+b.dataset.outline;refresh()})});
+function bindToggle(id,key){
+  $(id).addEventListener("click",function(){S[key]=S[key]?0:1;refresh()});
+}
+bindToggle("dotToggle","dot");bindToggle("tToggle","tshape");bindToggle("recoilToggle","recoil");
+$("friendlyToggle").addEventListener("click",function(){
+  friendly=!friendly;this.setAttribute("aria-pressed",String(friendly))});
+$("colorPicker").addEventListener("input",function(){
+  var v=this.value;S.r=parseInt(v.slice(1,3),16);S.g=parseInt(v.slice(3,5),16);S.b=parseInt(v.slice(5,7),16);refresh()});
+$("targetBtn").addEventListener("click",function(){
+  showTarget=!showTarget;this.setAttribute("aria-pressed",String(showTarget))});
+$("centerBtn").addEventListener("click",function(){aim.x=null;aim.y=null});
+document.querySelectorAll("#zoomSeg button").forEach(function(b){
+  b.addEventListener("click",function(){
+    zoom=+b.dataset.zoom;
+    document.querySelectorAll("#zoomSeg button").forEach(function(x){
+      x.setAttribute("aria-pressed",String(x===b))});
+  })});
+$("randomBtn").addEventListener("click",function(){
+  var c=SWATCHES[Math.floor(Math.random()*SWATCHES.length)];
+  S={style:[4,4,4,5,3,6,9][Math.floor(Math.random()*7)],
+     length:3+Math.floor(Math.random()*9),gap:-3+Math.floor(Math.random()*7),
+     thickness:1+Math.floor(Math.random()*3),dot:Math.random()<0.3?1:0,
+     tshape:Math.random()<0.15?1:0,outline:Math.random()<0.85?1:2,
+     r:c[0],g:c[1],b:c[2],a:255,recoil:1};
+  refresh();
+});
+$("resetBtn").addEventListener("click",function(){S=Object.assign({},DEFAULTS);refresh()});
+
+/* copy / download */
+var toastTimer=null;
+function toast(msg){
+  var el=$("toast");el.textContent=msg;el.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove("show")},2600);
+}
+function copyText(text,msg){
+  function done(){toast(msg)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){fallback()});
+  }else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");done()}catch(e){toast(text)}
+    document.body.removeChild(ta);
+  }
+}
+$("copyBtn").addEventListener("click",function(){copyText(commands(),t("copied"))});
+$("copyLabBtn").addEventListener("click",function(){copyText(labCode(),t("copiedCode"))});
+$("cfgBtn").addEventListener("click",function(){
+  var body="// Crosshair Lab — paste into CS2 cfg folder as autoexec.cfg\n"+commands()+"\n";
+  var blob=new Blob([body],{type:"text/plain"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="autoexec.cfg";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  toast(t("cfgSaved"));
+});
+
+/* import */
+$("importBtn").addEventListener("click",function(){
+  var text=$("importBox").value.trim(),msg=$("importMsg");
+  function fail(){msg.className="msg err";msg.textContent=t("importErr")}
+  if(!text)return fail();
+  var m=text.match(/CHL-([A-Za-z0-9\-_]+)/);
+  if(m){
+    try{
+      var arr=atob(m[1].replace(/-/g,"+").replace(/_/g,"/")).split(",").map(Number);
+      if(arr.length!==12||arr.some(isNaN))return fail();
+      S={style:arr[0],length:arr[1],gap:arr[2],thickness:arr[3],dot:arr[4],tshape:arr[5],
+         outline:arr[6],r:arr[7],g:arr[8],b:arr[9],a:arr[10],recoil:arr[11]};
+      clampState();refresh();msg.className="msg ok";msg.textContent=t("importOk");return;
+    }catch(e){return fail()}
+  }
+  var found=0,legacy=false;
+  function grab(name){var mm=text.match(new RegExp(name+"\\s+(-?[0-9.]+)"));return mm?parseFloat(mm[1]):null}
+  var v;
+  if((v=grab("cl_crosshairstyle"))!==null){S.style=Math.round(v);found++}
+  if((v=grab("cl_crosshair_length"))!==null){S.length=Math.round(v);found++}
+  if((v=grab("cl_crosshair_gap"))!==null){S.gap=Math.round(v);found++}
+  if((v=grab("cl_crosshair_thickness"))!==null){S.thickness=Math.round(v);found++}
+  if((v=grab("cl_crosshairdot"))!==null){S.dot=v?1:0;found++}
+  if((v=grab("cl_crosshair_t"))!==null){S.tshape=v?1:0;found++}
+  if((v=grab("cl_crosshair_drawoutline"))!==null){S.outline=Math.round(v);found++}
+  if((v=grab("cl_crosshaircolor_r"))!==null){S.r=Math.round(v);found++}
+  if((v=grab("cl_crosshaircolor_g"))!==null){S.g=Math.round(v);found++}
+  if((v=grab("cl_crosshaircolor_b"))!==null){S.b=Math.round(v);found++}
+  if((v=grab("cl_crosshaircolor_a"))!==null){S.a=Math.round(v);found++}
+  if((v=grab("cl_crosshair_recoil"))!==null){S.recoil=v?1:0;found++}
+  /* legacy CS:GO */
+  if((v=grab("cl_crosshairsize"))!==null){S.length=Math.max(0,Math.round(v*2.4));found++;legacy=true}
+  if((v=grab("cl_crosshairthickness"))!==null){S.thickness=Math.max(1,Math.round(v*2));found++;legacy=true}
+  if((v=grab("cl_crosshairgap"))!==null){S.gap=Math.round(v*1.5);found++;legacy=true}
+  if((v=grab("cl_crosshairalpha"))!==null){S.a=Math.round(v);found++;legacy=true}
+  if((v=grab("cl_crosshaircolor"))!==null){
+    var presets=[[255,0,0],[0,255,0],[255,255,0],[0,0,255],[0,255,255]];
+    if(presets[v]){S.r=presets[v][0];S.g=presets[v][1];S.b=presets[v][2]}
+    found++;legacy=true;
+  }
+  if(!found)return fail();
+  clampState();refresh();
+  msg.className="msg ok";msg.textContent=legacy?t("importLegacy"):t("importOk");
+});
+function clampState(){
+  S.style=Math.max(0,Math.min(9,S.style));S.length=Math.max(0,Math.min(40,S.length));
+  S.gap=Math.max(-16,Math.min(24,S.gap));S.thickness=Math.max(1,Math.min(12,S.thickness));
+  S.outline=Math.max(0,Math.min(2,S.outline));
+  ["r","g","b","a"].forEach(function(k){S[k]=Math.max(0,Math.min(255,Math.round(S[k])))});
+  S.dot=S.dot?1:0;S.tshape=S.tshape?1:0;S.recoil=S.recoil?1:0;
+}
+
+/* eDPI */
+function edpi(){
+  var dpi=parseFloat($("dpiIn").value)||0,sens=parseFloat($("sensIn").value)||0,nd=parseFloat($("newDpiIn").value)||0;
+  var e=dpi*sens;
+  $("edpiVal").textContent=e?Math.round(e):"—";
+  $("cmVal").textContent=e?(360/(sens*0.022)/dpi*2.54).toFixed(1)+" cm":"—";
+  $("newSensOut").value=(e&&nd)?(e/nd).toFixed(3):"—";
+  $("edpiVerdict").textContent=!e?"—":e<600?t("edpiLow"):e<=1200?t("edpiTyp"):e<=1800?t("edpiHigh"):t("edpiVeryHigh");
+  $("edpiVerdictSub").textContent=!e?"600–1200 eDPI":
+    (lang==="zh"?"职业常见 600–1200，你的 ":"typical pro range 600–1200 · yours ")+Math.round(e);
+}
+["dpiIn","sensIn","newDpiIn"].forEach(function(id){$(id).addEventListener("input",edpi)});
+
+/* language */
+function applyLang(){
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.querySelectorAll("[data-i18n]").forEach(function(el){
+    var k=el.dataset.i18n;if(I18N[lang][k])el.innerHTML=I18N[lang][k];
+  });
+  $("langBtn").textContent=lang==="zh"?"English":"中文";
+  buildStyles();buildScenes();buildPresets();refresh();edpi();
+}
+$("langBtn").addEventListener("click",function(){lang=lang==="zh"?"en":"zh";applyLang()});
+
+/* init */
+buildStyles();buildScenes();buildPresets();refresh();edpi();resize();
+requestAnimationFrame(frame);
+setTimeout(resize,60);
+})();
+</script>
+</body>
+</html>
