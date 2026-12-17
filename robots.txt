@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lyuxiang490-design.github.io/cs2-crosshair-lab/sitemap.xml
